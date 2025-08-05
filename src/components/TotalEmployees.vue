@@ -7,24 +7,29 @@
       </button>
     </div>
     <div class="card-body">
-      <div class="row">
-        <div class="col-6">
-          <div class="mb-3">
-            <div class="d-flex align-items-baseline">
-              <h2 class="fw-bold mb-0 me-2">150</h2>
-              <span class="badge bg-success-subtle text-success">+50</span>
-            </div>
-            <small class="text-muted">Fulltime Employee</small>
+      <!-- Full-time Employee box -->
+      <div class="employee-stat fulltime-stat mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-baseline">
+            <h2 class="fw-bold mb-0 me-2">{{ fullTimeEmployees.count }}</h2>
+            <span class="badge text-success">
+              <i class="bi bi-arrow-up"></i> {{ fullTimeEmployees.change }}
+            </span>
           </div>
+          <small class="text-muted">Fulltime Employee</small>
         </div>
-        <div class="col-6">
-          <div class="mb-3">
-            <div class="d-flex align-items-baseline">
-              <h2 class="fw-bold mb-0 me-2">50</h2>
-              <span class="badge bg-warning-subtle text-warning">+10</span>
-            </div>
-            <small class="text-muted">Freelance Employee</small>
+      </div>
+      
+      <!-- Freelance Employee box -->
+      <div class="employee-stat freelance-stat">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-baseline">
+            <h2 class="fw-bold mb-0 me-2">{{ freelanceEmployees.count }}</h2>
+            <span class="badge text-warning">
+              <i class="bi bi-arrow-up"></i> {{ freelanceEmployees.change }}
+            </span>
           </div>
+          <small class="text-muted">Freelance Employee</small>
         </div>
       </div>
     </div>
@@ -32,8 +37,20 @@
 </template>
 
 <script>
+import { ref } from 'vue';
+
 export default {
-  name: 'TotalEmployees'
+  name: 'TotalEmployees',
+  setup() {
+    // Reactive data for employee counts
+    const fullTimeEmployees = ref({ count: 150, change: '50' });
+    const freelanceEmployees = ref({ count: 50, change: '10' });
+
+    return {
+      fullTimeEmployees,
+      freelanceEmployees,
+    };
+  }
 }
 </script>
 
@@ -47,11 +64,37 @@ export default {
   box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
 }
 
-.bg-success-subtle {
-  background-color: #d1e7dd !important;
+.employee-stat {
+  padding: 1rem;
+  border-radius: 8px;
 }
 
-.bg-warning-subtle {
-  background-color: #fff3cd !important;
+.fulltime-stat {
+  background-color: #d1e7dd;
+}
+
+.freelance-stat {
+  background-color: #fff3cd;
+}
+
+.text-success {
+  color: #198754 !important;
+  font-weight: 500;
+}
+
+.text-warning {
+  color: #664d03 !important;
+  font-weight: 500;
+}
+
+.badge {
+  background-color: transparent !important;
+  padding: 0;
+  font-weight: 500;
+}
+
+small.text-muted {
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 </style>

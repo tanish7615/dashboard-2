@@ -1,45 +1,29 @@
 <template>
-  <div class="card h-100 border-0 shadow-sm">
-    <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+  <div class="card h-500 border-100 shadow-sm">
+    <div class="card-header bg-white border-10 d-flex justify-content-between align-items-center">
       <h6 class="fw-bold mb-0">Today Used Devices</h6>
       <button class="btn btn-sm btn-outline-light text-muted border-0">
         <i class="bi bi-three-dots"></i>
       </button>
     </div>
-    <div class="card-body position-relative">
-      <!-- Circular Progress Chart -->
-      <div class="d-flex justify-content-center mb-3">
-        <div class="position-relative" style="width: 120px; height: 120px;">
-          <canvas ref="deviceChart" width="120" height="120"></canvas>
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between">
+        <!-- Chart Wrapper -->
+        <div class="position-relative chart-wrapper">
+          <div ref="chartDiv" class="chart-container"></div>
           <div class="position-absolute top-50 start-50 translate-middle text-center">
-            <div class="fw-bold fs-4">100</div>
+            <div class="fw-bold fs-4">{{ totalDevices }}</div>
             <small class="text-muted">Overall</small>
           </div>
         </div>
-      </div>
 
-      <!-- Device List -->
-      <div class="device-list">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div class="d-flex align-items-center">
-            <span class="badge bg-primary rounded-pill me-2" style="width: 8px; height: 8px;"></span>
-            <small>Macbook</small>
+        <!-- Device List -->
+        <div class="device-list ms-4">
+          <div v-for="device in devices" :key="device.name" class="d-flex align-items-center mb-2">
+            <span class="badge rounded-pill me-2" :style="{ backgroundColor: device.color }"></span>
+            <small class="device-value" :style="{ color: device.color }">{{ device.value }}</small>
+            <small class="text-muted ms-1">{{ device.name }}</small>
           </div>
-          <small class="fw-bold">80</small>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div class="d-flex align-items-center">
-            <span class="badge bg-warning rounded-pill me-2" style="width: 8px; height: 8px;"></span>
-            <small>Keyboard</small>
-          </div>
-          <small class="fw-bold">13</small>
-        </div>
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="d-flex align-items-center">
-            <span class="badge bg-success rounded-pill me-2" style="width: 8px; height: 8px;"></span>
-            <small>Headphones</small>
-          </div>
-          <small class="fw-bold">07</small>
         </div>
       </div>
     </div>
@@ -47,53 +31,92 @@
 </template>
 
 <script>
+import * as am5 from '@amcharts/amcharts5';
+import * as am5percent from '@amcharts/amcharts5/percent';
+import am5themes_Animated from '@amcharts/amcharts5/themes/Animated';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
+
 export default {
   name: 'MostUsedDevices',
-  mounted() {
-    this.drawChart()
-  },
-  methods: {
-    drawChart() {
-      const canvas = this.$refs.deviceChart
-      const ctx = canvas.getContext('2d')
-      const centerX = canvas.width / 2
-      const centerY = canvas.height / 2
-      const radius = 45
+  setup() {
+    const chartDiv = ref(null);
+    let root = null;
+    let series = null;
 
-      // Clear canvas
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    // Reactive data for devices, updated to match the new image's colors
+    const devices = ref([
+      { name: 'Macbook', value: 70, color: '#3498db' }, // Blue
+      { name: 'Keyboard', value: 23, color: '#f1c40f' }, // Yellow
+      { name: 'Headphones', value: 7, color: '#e67e22' }, // Orange
+    ]);
 
-      // Draw background circle
-      ctx.beginPath()
-      ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI)
-      ctx.strokeStyle = '#e9ecef'
-      ctx.lineWidth = 8
-      ctx.stroke()
+    const totalDevices = computed(() => {
+      return devices.value.reduce((sum, device) => sum + device.value, 0);
+    });
 
-      // Draw progress arcs
-      const data = [
-        { value: 80, color: '#6c5ce7', startAngle: -Math.PI / 2 },
-        { value: 13, color: '#fdcb6e', startAngle: 0 },
-        { value: 7, color: '#00b894', startAngle: Math.PI / 3 }
-      ]
+    onMounted(() => {
+      root = am5.Root.new(chartDiv.value);
+      root.setThemes([am5themes_Animated.new(root)]);
 
-      let currentAngle = -Math.PI / 2
-      data.forEach((item, index) => {
-        const percentage = item.value / 100
-        const endAngle = currentAngle + (2 * Math.PI * percentage)
+      let chart = root.container.children.push(
+        am5percent.PieChart.new(root, {
+          innerRadius: am5.percent(75),
+          startAngle: 180,
+          endAngle: 360,
+          layout: root.verticalLayout,
+        })
+      );
+      
+      series = chart.series.push(
+        am5percent.PieSeries.new(root, {
+          valueField: 'value',
+          categoryField: 'name',
+          startAngle: 180,
+          endAngle: 360,
+          legendLabelText: '',
+          legendValueText: '',
+        })
+      );
+      
+      // Set slice styling
+      series.slices.template.setAll({
+        strokeWidth: 5,
+        stroke: am5.color(0xffffff),
+        cornerRadius: 5,
+        fillOpacity: 2,
+      });
 
-        ctx.beginPath()
-        ctx.arc(centerX, centerY, radius, currentAngle, endAngle)
-        ctx.strokeStyle = item.color
-        ctx.lineWidth = 8
-        ctx.lineCap = 'round'
-        ctx.stroke()
+      // Set colors for each slice from the data
+      series.slices.template.adapters.add('fill', (fill, target) => {
+        return am5.color(target.dataItem.dataContext.color);
+      });
+      
+      series.data.setAll(devices.value);
 
-        currentAngle = endAngle
-      })
-    }
+      // Animate on load
+      series.appear(200, 90);
+    });
+
+    onUnmounted(() => {
+      if (root) {
+        root.dispose();
+      }
+    });
+
+    // Watch for changes in the reactive data and update the chart
+    watch(devices, (newVal) => {
+      if (series) {
+        series.data.setAll(newVal);
+      }
+    }, { deep: true });
+
+    return {
+      devices,
+      totalDevices,
+      chartDiv
+    };
   }
-}
+};
 </script>
 
 <style scoped>
@@ -103,11 +126,37 @@ export default {
 
 .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
+  box-shadow: 0 10px 15px rgba(0,0,5,0.1) !important;
+}
+
+.chart-wrapper {
+  flex-shrink: 0;
+  width: 260px;
+  height: 100px;
+}
+
+.chart-container {
+  width: 100%;
+  height: 65%;
 }
 
 .badge.rounded-pill {
+  width: 4px;
+  height: 6px;
   padding: 0;
-  border-radius: 50% !important;
+  border-radius: 150% !important;
+}
+
+.device-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.device-value {
+  font-weight: 500;
+}
+
+.text-muted {
+  color: #6c757d !important;
 }
 </style>
